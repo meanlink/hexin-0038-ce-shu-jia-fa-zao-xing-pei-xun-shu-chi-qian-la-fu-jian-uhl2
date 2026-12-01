@@ -19,6 +19,11 @@ def request(conn, loan_id, body, actor):
         raise DomainError(409, "An active loan held by the current attendant is required")
     if comb["state"] not in {"loaned", "retest"}:
         raise DomainError(409, "This comb must pass an independent tooth review before another stroke")
+    if comb["state"] == "retest":
+        raise DomainError(
+            409,
+            "After debris is cleared, retest runs through a same-profile control pairing",
+        )
     initial = stock.fiber(conn, loan["initial_fiber"])
     sample = stock.fiber(conn, body.fiber_code)
     if comb["state"] == "loaned" and sample["code"] != initial["code"]:
@@ -27,15 +32,6 @@ def request(conn, loan_id, body, actor):
         "SELECT ordinal,state FROM workshop_strokes WHERE loan_id=%s ORDER BY ordinal DESC LIMIT 1",
         (loan_id,),
     ).fetchone()
-    if comb["state"] == "retest":
-        flagged = conn.execute(
-            "SELECT fiber_code FROM workshop_strokes WHERE loan_id=%s AND state='flagged' "
-            "ORDER BY ordinal DESC LIMIT 1", (loan_id,),
-        ).fetchone()
-        old = stock.fiber(conn, flagged["fiber_code"])
-        if (sample["lot"] == old["lot"] or sample["fiber_type"] != initial["fiber_type"]
-                or sample["nominal_length_mm"] != initial["nominal_length_mm"]):
-            raise DomainError(409, "Retest requires matching length and type from a different fiber lot")
     if prior is not None and prior["state"] == "queued":
         raise DomainError(409, "The previous stroke is still queued")
     index = prior["ordinal"] + 1 if prior else 1

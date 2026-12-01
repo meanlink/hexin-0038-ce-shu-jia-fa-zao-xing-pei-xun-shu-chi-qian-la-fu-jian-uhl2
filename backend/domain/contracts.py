@@ -45,3 +45,13 @@ class ToothReport(BaseModel):
     tooth_number: Annotated[int, Field(ge=1, le=80)]
     finding: Literal["debris_cleared", "tooth_deformed"]
     note: Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=200)]
+
+
+class ControlPairingEntry(BaseModel):
+    control_comb_code: Code
+    test_fiber_code: Code
+    control_fiber_code: Code
+
+
+class ControlStrokeEntry(BaseModel):
+    force_newtons: Wave

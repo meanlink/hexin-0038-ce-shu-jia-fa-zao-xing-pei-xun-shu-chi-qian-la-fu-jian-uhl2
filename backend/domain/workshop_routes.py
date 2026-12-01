@@ -1,9 +1,11 @@
+from typing import Literal
+
 from fastapi import APIRouter, Depends
 
 from core.access import allow
 from core.db import transaction
-from domain import loans, strokes, tooth_checks, workshop_reads
-from domain.contracts import LessonEntry, StrokeEntry, ToothReport
+from domain import control_pairings, loans, strokes, tooth_checks, workshop_reads
+from domain.contracts import ControlPairingEntry, ControlStrokeEntry, LessonEntry, StrokeEntry, ToothReport
 
 router = APIRouter(tags=["Classroom checkout and tooth review"])
 
@@ -30,6 +32,35 @@ def score_stroke(loan_id: int, body: StrokeEntry, user=Depends(allow("admin", "o
 def inspect(stroke_id: int, body: ToothReport, user=Depends(allow("admin"))):
     with transaction() as conn:
         return tooth_checks.verify(conn, stroke_id, body, user["id"])
+
+
+@router.post("/loans/{loan_id}/control-pairings", status_code=201)
+def pair_control(loan_id: int, body: ControlPairingEntry, user=Depends(allow("admin", "operator"))):
+    with transaction() as conn:
+        return control_pairings.open_pairing(conn, loan_id, body, user["id"])
+
+
+@router.get("/loans/{loan_id}/control-pairings")
+def list_pairings(loan_id: int, _user=Depends(allow())):
+    with transaction() as conn:
+        return workshop_reads.pairings(conn, loan_id)
+
+
+@router.get("/control-pairings/{pairing_id}")
+def read_pairing(pairing_id: int, _user=Depends(allow())):
+    with transaction() as conn:
+        return workshop_reads.pairing_detail(conn, pairing_id)
+
+
+@router.post("/control-pairings/{pairing_id}/{role}/strokes", status_code=202)
+def submit_control_stroke(
+    pairing_id: int,
+    role: Literal["test", "control"],
+    body: ControlStrokeEntry,
+    user=Depends(allow("admin", "operator")),
+):
+    with transaction() as conn:
+        return control_pairings.add_stroke(conn, pairing_id, role, body, user["id"])
 
 
 @router.post("/loans/{loan_id}/return")

@@ -3,9 +3,15 @@ from random import Random
 
 def seed(conn):
     conn.execute(
-        "INSERT INTO teaching_combs(code,alias,teeth,profile) VALUES ('C-16','宽齿教学梳',16,'wide') ON CONFLICT DO NOTHING"
+        "INSERT INTO teaching_combs(code,alias,teeth,profile) VALUES "
+        "('C-16','宽齿教学梳',16,'wide'),"
+        "('C-17','宽齿对照梳',16,'wide') ON CONFLICT DO NOTHING"
     )
-    for code, lot in (("SYN-A11", "LOT-A"), ("SYN-A12", "LOT-A"), ("SYN-B20", "LOT-B")):
+    for code, lot in (
+        ("SYN-A11", "LOT-A"), ("SYN-A12", "LOT-A"),
+        ("SYN-B20", "LOT-B"), ("SYN-B21", "LOT-B"),
+        ("SYN-C30", "LOT-C"), ("SYN-C31", "LOT-C"),
+    ):
         conn.execute(
             "INSERT INTO fiber_locks(code,lot,fiber_type,nominal_length_mm) "
             "VALUES (%s,%s,'straight',235) ON CONFLICT DO NOTHING", (code, lot),
